@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.db
+activity.log
+stock_report.csv
+.impeccable/
