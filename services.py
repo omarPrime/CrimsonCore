@@ -1,6 +1,7 @@
 from datetime import date
 import sqlite3
 from config import COMPATIBILITY
+from models import BloodRequest, BloodUnit, Donor
 from reports import log_action
 from validators import validate_donor, validate_request, validate_status, validate_unit
 
@@ -23,19 +24,20 @@ class BloodBankService:
         data, err = validate_donor(name, group, phone, age)
         if err:
             return False, err
+        donor = Donor(*data, last_donation=last_donation or "")
 
         def op(conn):
             phones = {r["phone"] for r in conn.execute("SELECT phone FROM donors")}
-            if data[2] in phones:
+            if donor.phone in phones:
                 raise sqlite3.IntegrityError()
             conn.execute(
                 "INSERT INTO donors (full_name, blood_group, phone, age, last_donation) VALUES (?, ?, ?, ?, ?)",
-                (*data, last_donation or None),
+                (donor.full_name, donor.blood_group, donor.phone, donor.age, donor.last_donation or None),
             )
 
-        ok, msg = self._exec(op, f"Donor {data[0]} registered.")
+        ok, msg = self._exec(op, f"Donor {donor.full_name} registered.")
         if ok:
-            log_action(f"Added donor {data[0]} ({group})")
+            log_action(f"Added donor {donor.full_name} ({donor.blood_group})")
         return ok, ("Phone number already exists." if not ok and "Duplicate" in msg else msg)
 
     def get_donors(self, search=""):
@@ -75,16 +77,16 @@ class BloodBankService:
         data, err = validate_unit(unit_id, group, volume_ml)
         if err:
             return False, err
-        code, grp, vol = data
+        unit = BloodUnit(unit_id=data[0], blood_group=data[1], volume_ml=data[2], collected_date=str(collected_date), donor_id=donor_id)
         ok, msg = self._exec(
             lambda c: c.execute(
-                "INSERT INTO blood_units (unit_id, donor_id, blood_group, volume_ml, collected_date, status) VALUES (?, ?, ?, ?, ?, 'Available')",
-                (code, donor_id, grp, vol, str(collected_date)),
+                "INSERT INTO blood_units (unit_id, donor_id, blood_group, volume_ml, collected_date, status) VALUES (?, ?, ?, ?, ?, ?)",
+                (unit.unit_id, unit.donor_id, unit.blood_group, unit.volume_ml, unit.collected_date, unit.status),
             ),
-            f"Unit {code} added.",
+            f"Unit {unit.unit_id} added.",
         )
         if ok:
-            log_action(f"Logged unit {code} ({grp}, {vol} ml)")
+            log_action(f"Logged unit {unit.unit_id} ({unit.blood_group}, {unit.volume_ml} ml)")
         return ok, msg
 
     def get_units(self, group="All", status="All"):
@@ -126,16 +128,16 @@ class BloodBankService:
         data, err = validate_request(patient, group, units_needed, hospital)
         if err:
             return False, err
-        p_name, grp, qty, hosp = data
+        req = BloodRequest(*data, created_at=str(date.today()))
         ok, msg = self._exec(
             lambda c: c.execute(
-                "INSERT INTO requests (patient_name, blood_group, units_needed, hospital, status, created_at) VALUES (?, ?, ?, ?, 'Pending', ?)",
-                (p_name, grp, qty, hosp, str(date.today())),
+                "INSERT INTO requests (patient_name, blood_group, units_needed, hospital, status, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (req.patient_name, req.blood_group, req.units_needed, req.hospital, req.status, req.created_at),
             ),
             "Request created.",
         )
         if ok:
-            log_action(f"Request for {p_name} ({qty}x {grp})")
+            log_action(f"Request for {req.patient_name} ({req.units_needed}x {req.blood_group})")
         return ok, msg
 
     def get_requests(self):

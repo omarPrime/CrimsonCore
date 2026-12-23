@@ -11,6 +11,7 @@ CrimsonCore is a Python and SQLite blood bank management application with a Stre
 
 - `main.py` — Streamlit GUI (`Overview`, `Donors`, `Blood Stock`, `Requests`)
 - `config.py` — Constants, blood group compatibility map, and file paths
+- `models.py` — Dataclass models (`Donor`, `BloodUnit`, `BloodRequest`)
 - `schema.sql` — SQLite database schema (`donors`, `blood_units`, `requests`)
 - `database.py` — SQLite connection manager, table setup, and CSV seeding
 - `validators.py` — Input validation for donors, units, and requests
