@@ -7,6 +7,18 @@ Instructor: Dr. Ahmed Ali Mohammed Warad
 
 CrimsonCore is a Python and SQLite blood bank management application with a Streamlit web interface. It helps blood bank staff register donors, track blood unit inventory, validate donor eligibility and blood group compatibility, fulfill hospital requests, and export stock reports.
 
+## Project Structure
+
+- `main.py` — Streamlit GUI (`Overview`, `Donors`, `Blood Stock`, `Requests`)
+- `config.py` — Constants, blood group compatibility map, and file paths
+- `schema.sql` — SQLite database schema (`donors`, `blood_units`, `requests`)
+- `database.py` — SQLite connection manager, table setup, and CSV seeding
+- `validators.py` — Input validation for donors, units, and requests
+- `services.py` — CRUD, search, and compatibility-based blood issuing
+- `reports.py` — Stock summary, CSV export, and activity log helpers
+- `sample_donors.csv` — Sample donor records loaded on first run
+- `docs/` — Group info, technical report, and presentation outline
+
 ## Installation Requirements
 
 - Python 3.10 or newer
@@ -15,7 +27,7 @@ CrimsonCore is a Python and SQLite blood bank management application with a Stre
 ## Required Python Libraries
 
 - `streamlit` (GUI framework)
-- Standard library modules: `sqlite3`, `csv`, `datetime`, `os`
+- Standard library modules: `sqlite3`, `csv`, `datetime`, `os`, `contextlib`
 
 Install dependencies:
 
@@ -25,18 +37,18 @@ pip install -r requirements.txt
 
 ## Database Setup
 
-No manual database setup is required. On first run, `BloodBankDB` in `db.py` automatically creates `crimsoncore.db` with three relational tables (`donors`, `blood_units`, and `requests`) and loads sample records if the database is empty.
+No manual database setup is required. On first run, `Database` in `database.py` executes `schema.sql` to create `crimsoncore.db` and loads sample records from `sample_donors.csv` if the database is empty.
 
 ## How to Run the Application
 
 ```bash
-streamlit run app.py
+streamlit run main.py
 ```
 
 If `python` points to an older version on Windows, use:
 
 ```bash
-py -3 -m streamlit run app.py
+py -3 -m streamlit run main.py
 ```
 
 ## Main Features

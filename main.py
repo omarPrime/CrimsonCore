@@ -1,12 +1,15 @@
 from datetime import date
-import os
 import streamlit as st
-from db import BLOOD_GROUPS, COMPATIBILITY, UNIT_STATUSES, BloodBankDB
+from config import BLOOD_GROUPS, COMPATIBILITY, UNIT_STATUSES
+from database import Database
+from reports import export_stock_csv, read_recent_logs, stock_summary
+from services import BloodBankService
 
 st.set_page_config(page_title="CrimsonCore Blood Bank", layout="wide")
 
-db = BloodBankDB()
+db = Database()
 db.seed_sample_data()
+svc = BloodBankService(db)
 
 
 def feedback(ok, msg, refresh=False):
@@ -24,14 +27,14 @@ page = st.sidebar.radio("Navigation", ("Overview", "Donors", "Blood Stock", "Req
 
 if page == "Overview":
     st.title("Blood Bank Overview")
-    summary = db.stock_summary()
-    avail = [u for u in db.get_units() if u["status"] == "Available"]
-    pending = [r for r in db.get_requests() if r["status"] == "Pending"]
+    summary = stock_summary(db)
+    avail = svc.get_units(status="Available")
+    pending = [r for r in svc.get_requests() if r["status"] == "Pending"]
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Available Units", len(avail))
     c2.metric("Available Volume", f"{sum(u['volume_ml'] for u in avail)} ml")
-    c3.metric("Registered Donors", len(db.get_donors()))
+    c3.metric("Registered Donors", len(svc.get_donors()))
     c4.metric("Pending Requests", len(pending))
 
     low = [bg for bg, n in summary.items() if n < 2]
@@ -44,19 +47,17 @@ if page == "Overview":
     c_exp, c_log = st.columns([1, 2])
     with c_exp:
         if st.button("Export Stock CSV"):
-            ok, res = db.export_stock_csv()
+            ok, res = export_stock_csv(svc.get_units())
             if ok:
                 with open(res, "rb") as f:
                     st.download_button("Download stock_report.csv", f, file_name="stock_report.csv", mime="text/csv")
             else:
                 st.error(res)
     with c_log:
-        if os.path.exists("activity.log"):
-            with open("activity.log", "r", encoding="utf-8") as f:
-                lines = f.readlines()[-6:]
-            if lines:
-                st.caption("Recent Activity")
-                st.code("".join(lines).strip(), language="text")
+        recent = read_recent_logs()
+        if recent:
+            st.caption("Recent Activity")
+            st.code(recent, language="text")
 
 elif page == "Donors":
     st.title("Donor Directory")
@@ -69,9 +70,9 @@ elif page == "Donors":
             age = c2.number_input("Age", 1, 100, 25)
             last_don = st.date_input("Last Donation Date", date.today())
             if st.form_submit_button("Save Donor"):
-                feedback(*db.add_donor(name, bg, phone, age, str(last_don)))
+                feedback(*svc.add_donor(name, bg, phone, age, str(last_don)))
 
-    donors = db.get_donors(st.text_input("Search donors by name, phone, or blood group"))
+    donors = svc.get_donors(st.text_input("Search donors by name, phone, or blood group"))
     if not donors:
         st.info("No matching donors found.")
     else:
@@ -86,13 +87,13 @@ elif page == "Donors":
             n_age = e2.number_input("Age", 1, 100, int(sel["age"]))
             b1, b2 = st.columns(2)
             if b1.form_submit_button("Update Donor"):
-                feedback(*db.update_donor(sel["id"], n_name, n_bg, n_phone, n_age), refresh=True)
+                feedback(*svc.update_donor(sel["id"], n_name, n_bg, n_phone, n_age), refresh=True)
             if b2.form_submit_button("Delete Donor"):
-                feedback(*db.delete_donor(sel["id"]), refresh=True)
+                feedback(*svc.delete_donor(sel["id"]), refresh=True)
 
 elif page == "Blood Stock":
     st.title("Blood Unit Inventory")
-    donor_opts = {"External / Walk-in": None, **{f"#{d['id']} - {d['full_name']} ({d['blood_group']})": d["id"] for d in db.get_donors()}}
+    donor_opts = {"External / Walk-in": None, **{f"#{d['id']} - {d['full_name']} ({d['blood_group']})": d["id"] for d in svc.get_donors()}}
 
     with st.expander("Log Collected Blood Unit"):
         with st.form("add_unit", clear_on_submit=True):
@@ -103,10 +104,10 @@ elif page == "Blood Stock":
             vol = c1.number_input("Volume (ml)", 50, 700, 450, step=50)
             cdate = c2.date_input("Collection Date", date.today())
             if st.form_submit_button("Add Unit"):
-                feedback(*db.add_unit(uid, donor_opts[d_pick], bg, vol, cdate))
+                feedback(*svc.add_unit(uid, donor_opts[d_pick], bg, vol, cdate))
 
     f1, f2 = st.columns(2)
-    units = db.get_units(
+    units = svc.get_units(
         f1.selectbox("Filter by Blood Group", ("All",) + BLOOD_GROUPS),
         f2.selectbox("Filter by Status", ("All",) + UNIT_STATUSES),
     )
@@ -118,9 +119,9 @@ elif page == "Blood Stock":
         u1, u2, u3 = st.columns([2, 1, 1])
         new_st = u1.selectbox("New Status", UNIT_STATUSES)
         if u2.button("Update Status"):
-            feedback(*db.update_unit_status(target, new_st), refresh=True)
+            feedback(*svc.update_unit_status(target, new_st), refresh=True)
         if u3.button("Delete Unit"):
-            feedback(*db.delete_unit(target), refresh=True)
+            feedback(*svc.delete_unit(target), refresh=True)
 
 elif page == "Requests":
     st.title("Hospital Blood Requests")
@@ -133,9 +134,9 @@ elif page == "Requests":
             hosp = c2.text_input("Hospital / Ward")
             st.caption(f"Compatible donor groups for {r_bg}: {', '.join(COMPATIBILITY[r_bg])}")
             if st.form_submit_button("Submit Request"):
-                feedback(*db.create_request(patient, r_bg, needed, hosp))
+                feedback(*svc.create_request(patient, r_bg, needed, hosp))
 
-    reqs = db.get_requests()
+    reqs = svc.get_requests()
     if not reqs:
         st.info("No blood requests recorded yet.")
     else:
@@ -144,6 +145,6 @@ elif page == "Requests":
         chosen = rmap[st.selectbox("Select Request", list(rmap))]
         a1, a2 = st.columns(2)
         if a1.button("Issue Compatible Blood"):
-            feedback(*db.issue_request(chosen["req_id"]), refresh=True)
+            feedback(*svc.issue_request(chosen["req_id"]), refresh=True)
         if a2.button("Delete Request"):
-            feedback(*db.delete_request(chosen["req_id"]), refresh=True)
+            feedback(*svc.delete_request(chosen["req_id"]), refresh=True)
