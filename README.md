@@ -48,6 +48,4 @@ py -3 -m streamlit run app.py
 
 ## Team Members
 
-- Member 1: `[Full Name]` — `[Student ID]`
-- Member 2: `[Full Name]` — `[Student ID]`
-- Member 3: `[Full Name]` — `[Student ID]`
+- Omar Youssef — `2124007`
