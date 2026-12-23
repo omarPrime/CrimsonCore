@@ -1,4 +1,11 @@
 from datetime import date
+import os
+import sys
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT_DIR, "code"))
+sys.path.insert(0, os.path.join(ROOT_DIR, "database"))
+
 import streamlit as st
 from config import BLOOD_GROUPS, COMPATIBILITY, UNIT_STATUSES
 from database import Database

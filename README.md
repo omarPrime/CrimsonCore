@@ -9,15 +9,15 @@ CrimsonCore is a Python and SQLite blood bank management application with a Stre
 
 ## Project Structure
 
-- `main.py` — Streamlit GUI (`Overview`, `Donors`, `Blood Stock`, `Requests`)
-- `config.py` — Constants, blood group compatibility map, and file paths
-- `models.py` — Dataclass models (`Donor`, `BloodUnit`, `BloodRequest`)
-- `schema.sql` — SQLite database schema (`donors`, `blood_units`, `requests`)
-- `database.py` — SQLite connection manager, table setup, and CSV seeding
-- `validators.py` — Input validation for donors, units, and requests
-- `services.py` — CRUD, search, and compatibility-based blood issuing
-- `reports.py` — Stock summary, CSV export, and activity log helpers
-- `sample_donors.csv` — Sample donor records loaded on first run
+- `gui/main.py` — Streamlit GUI (`Overview`, `Donors`, `Blood Stock`, `Requests`)
+- `code/config.py` — Constants, blood group compatibility map, and file paths
+- `code/models.py` — Dataclass models (`Donor`, `BloodUnit`, `BloodRequest`)
+- `code/validators.py` — Input validation for donors, units, and requests
+- `code/services.py` — CRUD, search, and compatibility-based blood issuing
+- `code/reports.py` — Stock summary, CSV export, and activity log helpers
+- `database/database.py` — SQLite connection manager, table setup, and CSV seeding
+- `database/schema.sql` — SQLite database schema (`donors`, `blood_units`, `requests`)
+- `database/sample_donors.csv` — Sample donor records loaded on first run
 - `docs/` — Group info, technical report, and presentation outline
 
 ## Installation Requirements
@@ -43,13 +43,13 @@ No manual database setup is required. On first run, `Database` in `database.py` 
 ## How to Run the Application
 
 ```bash
-streamlit run main.py
+streamlit run gui/main.py
 ```
 
 If `python` points to an older version on Windows, use:
 
 ```bash
-py -3 -m streamlit run main.py
+py -3 -m streamlit run gui/main.py
 ```
 
 ## Main Features
